@@ -81,7 +81,7 @@ textarea{min-height:120px;resize:vertical}
     <div class="header">
         <div class="level-badge">CEFR Level A2 - Elementary</div>
         <h1>📝 PS2 Final Test <span class="badge">30 Questions</span></h1>
-        <p>Practical Skills 2 - Term 1/2026</p>
+        <p>Practical Skills 2 - Term 5 2026</p>
     </div>
 
     <div class="section active" id="start">
@@ -328,6 +328,9 @@ function updateProgress(){
     document.getElementById('progressBar').style.width=`${(answered/30)*100}%`;
 }
 
+window.__sqaGet=function(){return{questions:questions,questionMap:questionMap,studentName:studentName,studentClass:studentClass,timeLeft:timeLeft,writingTimeLeft:writingTimeLeft,score:score,scoreVocab:scoreVocab,scoreGrammar:scoreGrammar,scoreReading:scoreReading,maxVocab:maxVocab,maxGrammar:maxGrammar,maxReading:maxReading,testStarted:testStarted,testSubmitted:testSubmitted,writingText:writingText};};
+window.__sqaSet=function(x,sec){if(!x)return;questions=x.questions||[];questionMap=x.questionMap||[];studentName=x.studentName||'';studentClass=x.studentClass||'';if(x.timeLeft>0)timeLeft=x.timeLeft;if(x.writingTimeLeft>0)writingTimeLeft=x.writingTimeLeft;score=x.score||0;scoreVocab=x.scoreVocab||0;scoreGrammar=x.scoreGrammar||0;scoreReading=x.scoreReading||0;maxVocab=x.maxVocab||0;maxGrammar=x.maxGrammar||0;maxReading=x.maxReading||0;testStarted=!!x.testStarted;testSubmitted=!!x.testSubmitted;writingText=x.writingText||'';var __w=document.getElementById('writingAnswer');if(__w&&!__w.__wc){__w.__wc=1;__w.addEventListener('input',function(){var c=this.value.trim().split(/\s+/).filter(function(x){return x}).length;var e=document.getElementById('wordCount');if(e)e.textContent=c;});try{__w.dispatchEvent(new Event('input'));}catch(e){}}clearInterval(timerInterval);clearInterval(writingTimerInterval);if(sec==='test'){startTimer();try{startAntiCheat();}catch(e){}}else if(sec==='writing'){__sqaScores();startWritingTimer();}};
+function __sqaScores(){var n=(questions&&questions.length)||30;window.scores={grammar:scoreGrammar,grammar_max:maxGrammar||n,total:score,max:n,percent:Math.round(score/n*100)};}
 function startTimer(){
     timerInterval=setInterval(()=>{
         timeLeft--;
@@ -351,6 +354,7 @@ function updateWarningBadge(){document.getElementById('warningBadge').style.disp
 function dismissWarning(){document.getElementById('tabWarning').classList.remove('show');}
 
 function submitTest(){
+    if(!questions||!questions.length){alert('Your test did not load correctly. Please reload the page and press Continue (or Start fresh).');return;}
     clearInterval(timerInterval);testSubmitted=true;score=0;
     scoreReading=0;scoreVocab=0;scoreGrammar=0;
     maxReading=0;maxVocab=0;maxGrammar=questions.length;
@@ -382,6 +386,7 @@ document.addEventListener('DOMContentLoaded',()=>{const w=document.getElementByI
 });});
 
 function submitWriting(){
+    __sqaScores();
     clearInterval(writingTimerInterval);
     writingText=document.getElementById('writingAnswer').value.trim();
     const wc=writingText.split(/\s+/).filter(x=>x).length;
@@ -670,7 +675,7 @@ try{
   function isResults(s){if(/result|score/i.test(s))return true;var a=secs();return !!(a.length&&a[a.length-1].id===s&&(s==='s5'||s==='s6'));}
   var t=null, ind=null;
   function flash(){if(!ind){ind=document.createElement('div');ind.style.cssText='position:fixed;bottom:14px;right:14px;background:#1e9e5a;color:#fff;padding:7px 13px;border-radius:20px;font:600 13px system-ui;z-index:99998;opacity:0;transition:opacity .3s;box-shadow:0 3px 12px rgba(0,0,0,.2)';ind.textContent='✓ Saved';document.body.appendChild(ind);}ind.style.opacity='1';clearTimeout(ind._t);ind._t=setTimeout(function(){ind.style.opacity='0';},1200);}
-  function snap(){var st={sec:activeSec(),h:{},f:[],g:{},t:Date.now()};
+  function snap(){var st={sec:activeSec(),h:{},f:[],g:{},t:Date.now()};try{if(window.__sqaGet)st.x=window.__sqaGet();}catch(e){}
     secs().forEach(function(s){if(!STARTS[s.id]&&s.innerHTML.trim())st.h[s.id]=s.innerHTML;});
     fields().forEach(function(el){st.f.push(el.value);});
     try{Object.keys(window).forEach(function(k){if(!GRE.test(k))return;try{var v=window[k];if(typeof v==='function'||v===window||v===document||(v&&v.nodeType))return;JSON.stringify(v);st.g[k]=v;}catch(e){}});}catch(e){}
@@ -695,7 +700,7 @@ try{
       for(var id in st.h){var el=document.getElementById(id);if(el)el.innerHTML=st.h[id];}
       var fs=fields();(st.f||[]).forEach(function(v,i){if(fs[i]!==undefined){try{fs[i].value=v;}catch(e){}}});
       var wc=document.getElementById('wc'),wr=document.getElementById('writing');if(wc&&wr)try{wc.textContent=wr.value.trim().split(/\s+/).filter(Boolean).length;}catch(e){}
-      goSection(st.sec);bar.remove();
+      goSection(st.sec);try{if(window.__sqaSet)window.__sqaSet(st.x,st.sec);}catch(e){}bar.remove();
     }catch(e){bar.remove();}};
   }catch(e){}});
 }catch(e){}
