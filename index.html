@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded',()=>{const w=document.getElementByI
 function submitWriting(){
     __sqaScores();
     clearInterval(writingTimerInterval);
-    writingText=document.getElementById('writingAnswer').value.trim();
+    writingText=(document.getElementById('writingAnswer').value.trim())||(window.__sqaWBest?window.__sqaWBest().trim():'')||writingText;
     const wc=writingText.split(/\s+/).filter(x=>x).length;
     if(wc<40&&!confirm('⚠️ You have only written '+wc+' words. The minimum is 40 words. Submit anyway?'))return;
     if(writingText.length<20&&!confirm('Writing is short. Continue?'))return;
@@ -408,7 +408,7 @@ function submitToTeacher(){
 
     // Re-read textarea in case student edited after initial submitWriting capture
     const ta=document.getElementById('writingAnswer');
-    if(ta)writingText=ta.value.trim();
+    if(ta)writingText=(ta.value.trim())||(window.__sqaWBest?window.__sqaWBest().trim():'')||writingText;
     const writingContent=writingText+(typeof tabSwitchCount!=='undefined'&&tabSwitchCount>0?'\n\n[INTEGRITY NOTE: Student left test tab '+tabSwitchCount+' time(s)]':'')+report;
 
     const teacherVal=document.getElementById('teacherName')?document.getElementById('teacherName').value:'';
@@ -545,7 +545,7 @@ function submitToTeacher(){
 (function(){
   if(window.__sqaPortalSave)return; window.__sqaPortalSave=true;
   var U="https://ponilnhyehnzycspksah.supabase.co",K="sb_publishable_YWM3O7i8aHWBGOZM-vAnEw_bR4XStKm",LV="A2",SS=16;
-  function g(id){var e=document.getElementById(id);return e?(''+e.value):'';}
+  function g(id){var e=document.getElementById(id);return (e&&typeof e.value==='string')?e.value:'';}
   function realScores(){
     var o=null;
     try{ if(typeof sc!=='undefined'&&sc&&typeof sc==='object')o=sc; }catch(e){}
@@ -560,7 +560,7 @@ function submitToTeacher(){
     var nm=g('studentName')||(typeof studentName!=='undefined'?studentName:'')||'';
     var cl=g('className')||g('studentClass')||g('classSelect')||'';
     if(!nm&&!(q.get('sid')||q.get('email')))return null;
-    var wr=g('writingAnswer')||g('writing')||g('writingText')||g('wText')||g('wtext')||g('writeText')||(typeof writingText!=='undefined'?writingText:'')||'';
+    var wr=(window.__sqaWBest?window.__sqaWBest():'')||g('writingAnswer')||(typeof writingText!=='undefined'?writingText:'')||'';
     return {sid:(q.get('sid')||''),email:(q.get('email')||''),name:nm,className:cl,level:LV,session:SS,writingText:wr,speakingTranscript:(function(){try{var t=(typeof spokenText!=='undefined'&&spokenText)?(''+spokenText):'';t=(t||'').trim();if(t.length<2&&window.__typedSpeech)t=(''+window.__typedSpeech).trim();if(t.length<2){var b=document.getElementById('transcriptBox')||document.getElementById('transcript');if(b){var bt=((b.value||b.textContent)||'').replace(/^transcript:\s*/i,'').trim();if(bt.length>t.length)t=bt;}}return t;}catch(e){return '';}})(),scores:realScores()};
   }
   function portalSave(){
@@ -575,7 +575,7 @@ function submitToTeacher(){
   }
   function markSaved(){ try{ var el=document.getElementById("submitStatus"); if(el){el.style.display="block";el.textContent="\u2713 Submitted \u2014 saved to your teacher's portal.";el.style.color="#15803d";} }catch(e){} }
   var _o=window.submitToTeacher;
-  if(typeof _o==='function'){window.submitToTeacher=function(){var ret=_o.apply(this,arguments);try{portalSave().then(function(s){if(s==='ok')markSaved();});}catch(e){}return ret;};}
+  if(typeof _o==='function'){window.submitToTeacher=function(){var ret=_o.apply(this,arguments);try{portalSave().then(function(s){if(s==='ok'){markSaved();try{if(window.__sqaWClear)window.__sqaWClear();}catch(e){}}});}catch(e){}return ret;};}
 })();
 </script>
 <script>
@@ -818,6 +818,25 @@ try{
     });
   }).catch(function(){});
 }catch(e){}})();
+</script>
+<script>
+/* Writing backup (2026-12-21): keeps the final-test writing safe through reloads/app switches.
+   Saves every keystroke to this device; the portal save uses the LONGEST text available. */
+(function(){
+  var K='sqa_a2final_writing';
+  function box(){return document.getElementById('writingAnswer');}
+  window.__sqaWStored=function(){try{var o=JSON.parse(localStorage.getItem(K)||'null');if(o&&o.v&&Date.now()-o.t<12*3600e3)return o.v;}catch(e){}return '';};
+  window.__sqaWClear=function(){try{localStorage.removeItem(K);}catch(e){}};
+  window.__sqaWBest=function(){
+    var c=[]; try{var b=box(); if(b&&b.value)c.push(b.value);}catch(e){}
+    try{if(typeof writingText!=='undefined'&&writingText&&writingText!=='undefined')c.push(writingText);}catch(e){}
+    try{var l=window.__sqaWStored(); if(l)c.push(l);}catch(e){}
+    c=c.filter(function(x){return x&&x.trim()&&x.trim()!=='undefined';}).sort(function(a,b){return b.trim().length-a.trim().length;});
+    return c[0]||'';
+  };
+  document.addEventListener('input',function(e){try{if(e.target&&e.target.id==='writingAnswer'&&e.target.value.trim()){localStorage.setItem(K,JSON.stringify({t:Date.now(),v:e.target.value}));try{writingText=e.target.value;}catch(x){}}}catch(x){}},true);
+  setInterval(function(){try{var b=box(),l=window.__sqaWStored(),w=document.getElementById('writing');if(b&&!b.value.trim()&&l&&(!w||w.classList.contains('active'))){b.value=l;b.dispatchEvent(new Event('input'));}}catch(e){}},1500);
+})();
 </script>
 </body>
 </html>
